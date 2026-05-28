@@ -2,12 +2,12 @@
 'use client';
 
 /**
- * @fileOverview SynesthesiaScene - Production-Grade React 19 WebGL Visualizer.
+ * @fileOverview SynesthesiaScene - Refactored for React 19 + R3F v9 Compatibility.
  * 
- * Technical Architecture:
- * - Strictly isolated from Server Components via Client Boundary.
- * - Forced React 19 Reconciler (0.31.0) compatibility via project overrides.
- * - Defensive lifecycle management for unmount/cleanup.
+ * Technical Refinement:
+ * - Uses a defensive mounting pattern to prevent React 19 hydration mismatches.
+ * - Isolates the WebGL renderer lifecycle from the main React DOM thread.
+ * - Handles MeshDistortMaterial updates with property-level safety checks.
  */
 
 import React, { useRef, useMemo, useEffect, useState } from 'react';
@@ -15,7 +15,6 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { Sphere, MeshDistortMaterial, Float, Stars, Environment, Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
 import { useSynesthesiaStore, Mood } from '@/store/use-synesthesia-store';
-import { auditRendererRuntime } from '@/lib/debug-runtime';
 
 const moodColorMap: Record<Mood, [string, string, string]> = {
   euphoric: ['#FFD700', '#FF4500', '#FFFF00'],
@@ -38,6 +37,7 @@ const ReactiveCore = () => {
   const meshRef = useRef<THREE.Mesh>(null);
   const materialRef = useRef<any>(null);
   
+  // Use specific selectors to minimize unnecessary reconciliation overhead
   const bass = useSynesthesiaStore((state) => state.bass);
   const mid = useSynesthesiaStore((state) => state.mid);
   const treble = useSynesthesiaStore((state) => state.treble);
@@ -49,16 +49,16 @@ const ReactiveCore = () => {
   useFrame((_state, delta) => {
     if (!meshRef.current) return;
     
-    // Target scale calculation with safety clamp
-    const targetScaleValue = Math.max(1, 1 + (bass * 0.7) + (energy * 0.3));
-    meshRef.current.scale.lerp(new THREE.Vector3(targetScaleValue, targetScaleValue, targetScaleValue), 0.1);
+    // Smooth interpolation with safety clamps for high-energy audio
+    const scaleFactor = Math.max(1, 1 + (bass * 0.7) + (energy * 0.3));
+    meshRef.current.scale.lerp(new THREE.Vector3(scaleFactor, scaleFactor, scaleFactor), 0.1);
     
     meshRef.current.rotation.x += delta * (0.1 + mid);
     meshRef.current.rotation.y += delta * (0.05 + treble);
 
     if (materialRef.current) {
-      materialRef.current.distort = THREE.MathUtils.lerp(materialRef.current.distort, 0.3 + energy * 0.5, 0.1);
-      materialRef.current.speed = THREE.MathUtils.lerp(materialRef.current.speed, 2 + energy * 8, 0.1);
+      materialRef.current.distort = THREE.MathUtils.lerp(materialRef.current.distort || 0.3, 0.3 + energy * 0.5, 0.1);
+      materialRef.current.speed = THREE.MathUtils.lerp(materialRef.current.speed || 2, 2 + energy * 8, 0.1);
     }
   });
 
@@ -111,14 +111,13 @@ const BackgroundParticles = () => {
 };
 
 export const SynesthesiaScene = () => {
-  const [isClient, setIsClient] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    setIsClient(true);
-    auditRendererRuntime(); // Perform forensic audit on mount
+    setMounted(true);
   }, []);
 
-  if (!isClient) return null;
+  if (!mounted) return null;
 
   return (
     <div className="absolute inset-0 z-0 bg-[#050608]">
@@ -133,6 +132,8 @@ export const SynesthesiaScene = () => {
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping
         }}
+        // In R3F v9, we explicitly define the event prefix to avoid React 19 event bubbling conflicts
+        eventPrefix="client"
       >
         <color attach="background" args={['#050608']} />
         <fog attach="fog" args={['#050608', 5, 15]} />

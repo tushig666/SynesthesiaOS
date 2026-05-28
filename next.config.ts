@@ -8,11 +8,11 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
+  // Ensure the entire R3F ecosystem is transpiled as a single module graph to prevent reconciler duplication.
   transpilePackages: [
     'three', 
     '@react-three/fiber', 
     '@react-three/drei', 
-    'react-spring', 
     '@react-spring/three',
     '@react-spring/animated',
     '@react-spring/core',
