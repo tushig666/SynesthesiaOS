@@ -33,8 +33,6 @@ const ReactiveCore = () => {
   useFrame((state, delta) => {
     if (!meshRef.current) return;
     
-    const time = state.clock.getElapsedTime();
-    
     // Scale based on bass and energy
     const targetScale = 1 + bass * 0.8 + energy * 0.4;
     meshRef.current.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.1);
@@ -46,6 +44,7 @@ const ReactiveCore = () => {
     // Material updates - direct property check for React 19 safety
     const material = meshRef.current.material as any;
     if (material) {
+      // Check for MeshDistortMaterial specific properties defensively
       if ('distort' in material) {
         material.distort = 0.3 + energy * 0.7;
       }
@@ -90,6 +89,10 @@ const BackgroundParticles = () => {
   );
 };
 
+/**
+ * SynesthesiaScene component.
+ * Uses strict Client-Side rendering boundaries to prevent React 19 reconciler conflicts.
+ */
 export const SynesthesiaScene = () => {
   return (
     <div className="absolute inset-0 z-0">
@@ -103,9 +106,6 @@ export const SynesthesiaScene = () => {
           powerPreference: 'high-performance'
         }}
         dpr={[1, 2]}
-        onCreated={({ gl }) => {
-          gl.setClearColor('#08090d');
-        }}
       >
         <color attach="background" args={['#08090d']} />
         <fog attach="fog" args={['#08090d', 5, 20]} />
