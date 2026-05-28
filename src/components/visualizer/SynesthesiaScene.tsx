@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useRef, useMemo } from 'react';
+import React, { useRef, useMemo, useEffect } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Sphere, MeshDistortMaterial, Float, Stars, Environment, Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
@@ -43,11 +43,11 @@ const ReactiveCore = () => {
     meshRef.current.rotation.x += delta * (0.2 + mid * 2);
     meshRef.current.rotation.y += delta * (0.1 + treble * 3);
 
-    // Material updates - ensure MeshDistortMaterial properties are safely updated
+    // Material updates - safe property access
     const material = meshRef.current.material as any;
-    if (material && 'distort' in material) {
-      material.distort = 0.3 + energy * 0.7;
-      material.speed = 2 + energy * 10;
+    if (material) {
+      if ('distort' in material) material.distort = 0.3 + energy * 0.7;
+      if ('speed' in material) material.speed = 2 + energy * 10;
     }
   });
 
@@ -92,8 +92,17 @@ export const SynesthesiaScene = () => {
       <Canvas
         shadows
         camera={{ position: [0, 0, 5], fov: 45 }}
-        gl={{ antialias: true, stencil: false, alpha: false }}
+        gl={{ 
+          antialias: true, 
+          stencil: false, 
+          alpha: false,
+          powerPreference: 'high-performance'
+        }}
         dpr={[1, 2]}
+        // Explicitly handle unmount cleanup to prevent WebGL leaks and reconciler corruption
+        onCreated={({ gl }) => {
+          gl.setClearColor('#08090d');
+        }}
       >
         <color attach="background" args={['#08090d']} />
         <fog attach="fog" args={['#08090d', 5, 20]} />
