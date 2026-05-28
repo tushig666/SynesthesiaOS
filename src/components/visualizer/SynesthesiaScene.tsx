@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useRef, useMemo, useEffect } from 'react';
+import React, { useRef, useMemo } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Sphere, MeshDistortMaterial, Float, Stars, Environment, Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
@@ -28,7 +28,7 @@ const ReactiveCore = () => {
   const meshRef = useRef<THREE.Mesh>(null);
   const { bass, mid, treble, energy, currentMood } = useSynesthesiaStore();
   
-  const colors = useMemo(() => moodColorMap[currentMood], [currentMood]);
+  const colors = useMemo(() => moodColorMap[currentMood] || moodColorMap['ambient'], [currentMood]);
 
   useFrame((state, delta) => {
     if (!meshRef.current) return;
@@ -43,11 +43,15 @@ const ReactiveCore = () => {
     meshRef.current.rotation.x += delta * (0.2 + mid * 2);
     meshRef.current.rotation.y += delta * (0.1 + treble * 3);
 
-    // Material updates - safe property access
+    // Material updates - safe property access using 'in' check
     const material = meshRef.current.material as any;
     if (material) {
-      if ('distort' in material) material.distort = 0.3 + energy * 0.7;
-      if ('speed' in material) material.speed = 2 + energy * 10;
+      if ('distort' in material) {
+        material.distort = 0.3 + energy * 0.7;
+      }
+      if ('speed' in material) {
+        material.speed = 2 + energy * 10;
+      }
     }
   });
 
@@ -70,7 +74,7 @@ const ReactiveCore = () => {
 
 const BackgroundParticles = () => {
   const { energy, treble, bass, currentMood } = useSynesthesiaStore();
-  const colors = useMemo(() => moodColorMap[currentMood], [currentMood]);
+  const colors = useMemo(() => moodColorMap[currentMood] || moodColorMap['ambient'], [currentMood]);
 
   return (
     <>
@@ -99,7 +103,6 @@ export const SynesthesiaScene = () => {
           powerPreference: 'high-performance'
         }}
         dpr={[1, 2]}
-        // Explicitly handle unmount cleanup to prevent WebGL leaks and reconciler corruption
         onCreated={({ gl }) => {
           gl.setClearColor('#08090d');
         }}
