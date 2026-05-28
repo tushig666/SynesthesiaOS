@@ -1,16 +1,35 @@
 
+'use client';
+
 import React from 'react';
-import { SynesthesiaScene } from '@/components/visualizer/SynesthesiaScene';
+import dynamic from 'next/dynamic';
 import { AudioProvider } from '@/components/audio/AudioProvider';
 import { AudioControls } from '@/components/dashboard/AudioControls';
 import { StatsOverlay } from '@/components/dashboard/StatsOverlay';
 import { CinematicToggle } from '@/components/dashboard/CinematicToggle';
 
+// Dynamic import for the 3D scene to prevent SSR issues with react-reconciler/fiber on React 19.
+// This ensures the 3D engine only initializes in the browser environment.
+const SynesthesiaScene = dynamic(
+  () => import('@/components/visualizer/SynesthesiaScene').then((mod) => mod.SynesthesiaScene),
+  { 
+    ssr: false,
+    loading: () => (
+      <div className="absolute inset-0 bg-black flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+          <span className="text-xs font-headline tracking-widest text-primary animate-pulse uppercase">Initializing Neural Core</span>
+        </div>
+      </div>
+    )
+  }
+);
+
 export default function HomePage() {
   return (
     <AudioProvider>
       <main className="relative w-screen h-screen overflow-hidden bg-black text-white selection:bg-primary/30">
-        {/* Immersive Background Visualization */}
+        {/* Immersive Background Visualization - Client Only */}
         <SynesthesiaScene />
 
         {/* HUD UI Layer */}

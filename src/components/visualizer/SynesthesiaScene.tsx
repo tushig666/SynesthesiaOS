@@ -26,7 +26,7 @@ const moodColorMap: Record<Mood, [string, string, string]> = {
 
 const ReactiveCore = () => {
   const meshRef = useRef<THREE.Mesh>(null);
-  const { bass, mid, treble, energy, currentMood, isBeat } = useSynesthesiaStore();
+  const { bass, mid, treble, energy, currentMood } = useSynesthesiaStore();
   
   const colors = useMemo(() => moodColorMap[currentMood], [currentMood]);
 
@@ -43,10 +43,11 @@ const ReactiveCore = () => {
     meshRef.current.rotation.x += delta * (0.2 + mid * 2);
     meshRef.current.rotation.y += delta * (0.1 + treble * 3);
 
-    // Material updates
-    if (meshRef.current.material instanceof THREE.MeshDistortMaterial) {
-      meshRef.current.material.distort = 0.3 + energy * 0.7;
-      meshRef.current.material.speed = 2 + energy * 10;
+    // Material updates - using property check instead of invalid THREE.MeshDistortMaterial check
+    const material = meshRef.current.material as any;
+    if (material && 'distort' in material) {
+      material.distort = 0.3 + energy * 0.7;
+      material.speed = 2 + energy * 10;
     }
   });
 
