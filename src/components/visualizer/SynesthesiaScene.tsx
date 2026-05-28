@@ -2,14 +2,12 @@
 'use client';
 
 /**
- * @fileOverview SynesthesiaScene - High-Performance AI-Powered WebGL Visualizer.
- * Optimized for React 19 + Next.js 15.
+ * @fileOverview SynesthesiaScene - Production-Grade React 19 WebGL Visualizer.
  * 
- * Features:
- * - Reactive core that morphs based on audio frequency energy.
- * - Dynamic color mapping based on inferred emotional mood.
- * - Production-grade cleanup to prevent WebGL context leaks.
- * - Isolated from Next.js hydration cycles.
+ * Technical Architecture:
+ * - Strictly isolated from Server Components via Client Boundary.
+ * - Forced React 19 Reconciler (0.31.0) compatibility via project overrides.
+ * - Defensive lifecycle management for unmount/cleanup.
  */
 
 import React, { useRef, useMemo, useEffect, useState } from 'react';
@@ -17,6 +15,7 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { Sphere, MeshDistortMaterial, Float, Stars, Environment, Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
 import { useSynesthesiaStore, Mood } from '@/store/use-synesthesia-store';
+import { auditRendererRuntime } from '@/lib/debug-runtime';
 
 const moodColorMap: Record<Mood, [string, string, string]> = {
   euphoric: ['#FFD700', '#FF4500', '#FFFF00'],
@@ -39,22 +38,24 @@ const ReactiveCore = () => {
   const meshRef = useRef<THREE.Mesh>(null);
   const materialRef = useRef<any>(null);
   
-  const { bass, mid, treble, energy, currentMood } = useSynesthesiaStore();
+  const bass = useSynesthesiaStore((state) => state.bass);
+  const mid = useSynesthesiaStore((state) => state.mid);
+  const treble = useSynesthesiaStore((state) => state.treble);
+  const energy = useSynesthesiaStore((state) => state.energy);
+  const currentMood = useSynesthesiaStore((state) => state.currentMood);
   
   const colors = useMemo(() => moodColorMap[currentMood] || moodColorMap['ambient'], [currentMood]);
 
-  useFrame((state, delta) => {
+  useFrame((_state, delta) => {
     if (!meshRef.current) return;
     
-    // Smooth scaling based on bass and intensity
-    const targetScale = 1 + (bass * 0.7) + (energy * 0.3);
-    meshRef.current.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.1);
+    // Target scale calculation with safety clamp
+    const targetScaleValue = Math.max(1, 1 + (bass * 0.7) + (energy * 0.3));
+    meshRef.current.scale.lerp(new THREE.Vector3(targetScaleValue, targetScaleValue, targetScaleValue), 0.1);
     
-    // Dynamic rotation mapping
     meshRef.current.rotation.x += delta * (0.1 + mid);
     meshRef.current.rotation.y += delta * (0.05 + treble);
 
-    // Reactive distortion material updates
     if (materialRef.current) {
       materialRef.current.distort = THREE.MathUtils.lerp(materialRef.current.distort, 0.3 + energy * 0.5, 0.1);
       materialRef.current.speed = THREE.MathUtils.lerp(materialRef.current.speed, 2 + energy * 8, 0.1);
@@ -80,7 +81,11 @@ const ReactiveCore = () => {
 };
 
 const BackgroundParticles = () => {
-  const { energy, treble, bass, currentMood } = useSynesthesiaStore();
+  const energy = useSynesthesiaStore((state) => state.energy);
+  const treble = useSynesthesiaStore((state) => state.treble);
+  const bass = useSynesthesiaStore((state) => state.bass);
+  const currentMood = useSynesthesiaStore((state) => state.currentMood);
+  
   const colors = useMemo(() => moodColorMap[currentMood] || moodColorMap['ambient'], [currentMood]);
 
   return (
@@ -88,7 +93,7 @@ const BackgroundParticles = () => {
       <Sparkles
         count={Math.min(1000, 200 + Math.floor(energy * 800))}
         scale={15}
-        size={2 + treble * 5}
+        size={Math.max(0.1, 2 + treble * 5)}
         speed={0.2 + energy * 2}
         color={colors[2]}
       />
@@ -105,24 +110,21 @@ const BackgroundParticles = () => {
   );
 };
 
-/**
- * SynesthesiaScene Component
- * Wraps the Three.js Canvas in a strict React 19 safety boundary.
- */
 export const SynesthesiaScene = () => {
-  const [mounted, setMounted] = useState(false);
+  const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
-    return () => setMounted(false);
+    setIsClient(true);
+    auditRendererRuntime(); // Perform forensic audit on mount
   }, []);
 
-  if (!mounted) return null;
+  if (!isClient) return null;
 
   return (
     <div className="absolute inset-0 z-0 bg-[#050608]">
       <Canvas
         shadows
+        dpr={[1, 2]}
         camera={{ position: [0, 0, 5], fov: 45 }}
         gl={{ 
           antialias: true, 
@@ -131,7 +133,6 @@ export const SynesthesiaScene = () => {
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping
         }}
-        dpr={[1, 2]}
       >
         <color attach="background" args={['#050608']} />
         <fog attach="fog" args={['#050608', 5, 15]} />
@@ -140,10 +141,11 @@ export const SynesthesiaScene = () => {
         <spotLight position={[10, 10, 10]} angle={0.15} penumbra={1} intensity={1.5} castShadow />
         <pointLight position={[-10, -10, -10]} color="#4d5dff" intensity={1} />
         
-        <ReactiveCore />
-        <BackgroundParticles />
-        
-        <Environment preset="night" />
+        <React.Suspense fallback={null}>
+          <ReactiveCore />
+          <BackgroundParticles />
+          <Environment preset="night" />
+        </React.Suspense>
       </Canvas>
     </div>
   );
