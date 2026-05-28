@@ -43,10 +43,9 @@ const ReactiveCore = () => {
     meshRef.current.rotation.x += delta * (0.2 + mid * 2);
     meshRef.current.rotation.y += delta * (0.1 + treble * 3);
 
-    // Material updates
+    // Material updates - direct property check for React 19 safety
     const material = meshRef.current.material as any;
     if (material) {
-      // Direct property checks to avoid invalid class references
       if ('distort' in material) {
         material.distort = 0.3 + energy * 0.7;
       }
