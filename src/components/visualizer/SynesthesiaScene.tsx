@@ -42,14 +42,13 @@ const ReactiveCore = () => {
     meshRef.current.rotation.y += delta * (0.1 + treble * 3);
 
     // Material updates - direct property check for React 19 safety
-    const material = meshRef.current.material as any;
+    const material = meshRef.current.material;
     if (material) {
-      // Check for MeshDistortMaterial specific properties defensively
       if ('distort' in material) {
-        material.distort = 0.3 + energy * 0.7;
+        (material as any).distort = 0.3 + energy * 0.7;
       }
       if ('speed' in material) {
-        material.speed = 2 + energy * 10;
+        (material as any).speed = 2 + energy * 10;
       }
     }
   });
