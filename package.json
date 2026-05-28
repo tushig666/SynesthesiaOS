@@ -77,7 +77,6 @@
     "react": "19.0.0",
     "react-dom": "19.0.0",
     "react-reconciler": "0.31.0",
-    "react-is": "19.0.0",
     "@react-three/fiber": {
       "react-reconciler": "0.31.0"
     },
