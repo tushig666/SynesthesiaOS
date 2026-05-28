@@ -13,7 +13,10 @@ const nextConfig: NextConfig = {
     '@react-three/fiber', 
     '@react-three/drei', 
     'react-spring', 
-    '@react-spring/three'
+    '@react-spring/three',
+    '@react-spring/animated',
+    '@react-spring/core',
+    '@react-spring/shared'
   ],
   images: {
     remotePatterns: [
